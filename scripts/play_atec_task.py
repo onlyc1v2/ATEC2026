@@ -4,6 +4,10 @@ import argparse
 import os
 import time
 import json
+import sys
+
+# 添加项目根目录到 Python 路径
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from isaaclab.app import AppLauncher
 
@@ -73,12 +77,16 @@ def play() -> tuple[float, float]:
         use_fabric=not args_cli.disable_fabric
     )
 
-    # TODO: simulate getting action spec from jason string (e.g. from a file or network)
-    # action_spec = solution.get_action_spec() if hasattr(solution, "get_action_spec") else None
-    # action_spec_json = json.dumps(action_spec)
+    # Get action spec from solution if available
+    action_spec_json = None
+    if hasattr(solution, "get_action_spec"):
+        action_spec = solution.get_action_spec()
+        if action_spec is not None:
+            action_spec_json = json.dumps(action_spec)
 
     # New Feature: apply safe action spec to env config (e.g. for scaling/clipping actions from your solution)
-    env_cfg = apply_safe_action_spec(env_cfg, action_spec_json)
+    if action_spec_json is not None:
+        env_cfg = apply_safe_action_spec(env_cfg, action_spec_json)
     
     env = gym.make(args_cli.task, cfg=env_cfg, render_mode="rgb_array" if args_cli.video else None)
 
@@ -143,6 +151,7 @@ def play() -> tuple[float, float]:
                 total_elapsed_time += dt  # wall clock time as fallback
 
             if args_cli.debug:
+                print(f"total_episode_reward:{total_episode_reward: .2f}")
                 print(f"total_episode_reward:{total_episode_reward: .2f}")
                 print(f"total_elapsed_time:{total_elapsed_time: .2f}")
 
